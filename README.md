@@ -9,7 +9,8 @@ alone, one small line with both names) and `calendar` (the month so far as a
 Monday-first calendar, each past day with its bird and name, today in a black
 disc with a bold name, coming days only as a pale shadow of their bird; on the 1-bit OG
 this week only, shadows as outlines). Composed server-side at the exact
-pixel size of each panel's full view, pre-dithered to the panel's grays, shown 1:1.
+pixel size of each panel's full view, pre-dithered to the panel's grays, shown 1:1
+(the OG's `quiet` picture is left smooth, see Panels).
 
 ```
 GitHub Action (nightly, three slots from 02:17 Europe/Berlin, and on every push to main)
@@ -56,7 +57,10 @@ and portrait. Lengths tuned on the X are halved on the OG; there the facts line
 is dropped, the Latin name is set in Inter Italic (Instrument Serif's hairlines
 break up in 1-bit) and goes right under the name, and all type is pure black,
 since any gray would dither to speckle. The name keeps its margin on both
-sides, which matters in the narrow portrait views.
+sides, which matters in the narrow portrait views. The OG's `quiet` picture is
+the one exception to pre-dithering: the half and quadrant layouts show it scaled
+down, and a finished 1-bit dither scaled down gets dithered twice. It is served
+as smooth grayscale at twice the size (1560x920, 920x1560) and TRMNL dithers it.
 
 **Rotation:** `VARIANTS` in `scripts/build.py`, one step per day from
 `VARIANT_EPOCH` (2026-11-02 shows `hero`). `calendar` joined on 2026-11-15 as
@@ -70,8 +74,8 @@ first calendar day is 2026-11-17. `--variant` forces one for a run.
   `variant_of_the_day`, and four sets of picture URLs, each with `hero`,
   `closeup`, `quiet`, `calendar` and `today`: `images` (TRMNL X landscape, 1836x1368,
   16 grays), `images_portrait` (1368x1836), `images_og` (TRMNL OG landscape,
-  780x460, 1-bit) and `images_og_portrait` (460x780); `targets` spells the
-  sizes out
+  780x460, 1-bit) and `images_og_portrait` (460x780), both with `quiet` as
+  smooth grayscale at twice the size; `targets` spells the sizes out
 - `today.png`, `today_portrait.png`, `today_og.png`, `today_og_portrait.png`:
   the day's picture for each panel and orientation
 - `hero*.png`, `closeup*.png`, `quiet*.png`, `calendar*.png`: every framing,

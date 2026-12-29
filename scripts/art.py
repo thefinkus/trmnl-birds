@@ -3,7 +3,9 @@
 `hero()`, `closeup()` and `quiet()` each return a grayscale canvas for one
 render target (a `Spec`): the drawable area of a TRMNL full view, displayed
 1:1 on the panel. `finish()` quantizes it to the target's gray levels, 16 on
-the X and 2 on the OG.
+the X and 2 on the OG. The OG's quiet picture is the exception: the half and
+quadrant layouts scale it down, which breaks a finished 1-bit dither, so it is
+saved smooth and at twice the size (`smooth()`) and TRMNL dithers it.
 
 Flat areas use exact 16-level grays (multiples of 17) so they stay clean after
 dithering; only the bird artwork and soft edges get dithered. On a 1-bit panel
@@ -12,7 +14,7 @@ the small facts line is left out.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -75,6 +77,12 @@ OG_LANDSCAPE = Spec("og", (780, 460), 2, 0.5)
 OG_PORTRAIT = Spec("og_portrait", (460, 780), 2, 0.5)
 SPECS = [X_LANDSCAPE, X_PORTRAIT, OG_LANDSCAPE, OG_PORTRAIT]
 CANVAS = X_LANDSCAPE.size
+
+
+def smooth(sp: Spec) -> Spec:
+    """The same layout at twice the size, for a picture that TRMNL scales and
+    dithers itself. The type rules of the panel (`levels`) stay."""
+    return replace(sp, size=(sp.W * 2, sp.H * 2), s=sp.s * 2)
 
 
 def col(v: int) -> tuple:
@@ -205,8 +213,13 @@ def new_canvas(sp: Spec = X_LANDSCAPE, level=WHITE) -> Image.Image:
 
 
 def finish(canvas: Image.Image, dst: Path, levels=16) -> None:
-    """Floyd-Steinberg to `levels` grays; 2 levels are saved as a 1-bit PNG."""
+    """Floyd-Steinberg to `levels` grays; 2 levels are saved as a 1-bit PNG,
+    256 as a smooth grayscale PNG without any dithering."""
     gray = canvas.convert("RGB").convert("L")
+    if levels == 256:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        gray.save(dst, optimize=True)
+        return
     pal = Image.new("P", (1, 1))
     lv = [round(i * 255 / (levels - 1)) for i in range(levels)]
     pal.putpalette([v for x in lv for v in (x, x, x)] + [0] * 3 * (256 - levels))

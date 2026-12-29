@@ -196,12 +196,17 @@ def main(argv=None) -> int:
         suffix = f"_{sp.key}" if sp.key else ""
         images = {}
         for name in VARIANTS:
-            art.finish(renders[name](st, info, sp), a.out / f"{name}{suffix}.png", levels=sp.levels)
+            # half and quadrant layouts scale the quiet picture down; a finished
+            # 1-bit dither would get dithered twice there, so the OG gets it smooth
+            rsp, levels = (art.smooth(sp), 256) if name == "quiet" and sp.levels == 2 else (sp, sp.levels)
+            art.finish(renders[name](st, info, rsp), a.out / f"{name}{suffix}.png", levels=levels)
             images[name] = url(f"{name}{suffix}")
         shutil.copyfile(a.out / f"{vod}{suffix}.png", a.out / f"today{suffix}.png")
         images["today"] = url(f"today{suffix}")
         sets[f"images{suffix}"] = images
         targets[f"images{suffix}"] = f"{sp.W}x{sp.H}, {sp.levels} grays"
+        if sp.levels == 2:
+            targets[f"images{suffix}"] += f"; quiet {sp.W * 2}x{sp.H * 2}, smooth grayscale"
     image_url = sets["images"]["today"]
 
     rec = dict(info)
