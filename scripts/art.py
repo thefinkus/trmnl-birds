@@ -677,23 +677,34 @@ def calendar_days(day) -> list:
 def _name_lines(d, name, max_w, size, minimum, weight):
     """`name` on one line, shrinking down to `minimum`; else on two lines,
     broken at a space if that fits, at a hyphen only when it must, and as
-    evenly as possible."""
-    for sz in range(size, max(minimum, size - 2) - 1, -1):  # a hair smaller is fine, more is not
-        f = font("sans", sz, weight)
-        if text_w(d, name, f) <= max_w:
-            return f, [name]
-    for at_space in (True, False):
+    evenly as possible. Names too wide even then get two lines a little below
+    `minimum` (never under 12 px, which the OG cannot draw), then three lines;
+    nothing may run into the next cell."""
+    def broken(sizes, n, at_space):
         words = name.split() if at_space else name.replace("-", "- ").split()
-        for sz in range(size, minimum - 1, -1):
+        for sz in sizes:
             f = font("sans", sz, weight)
             best = None
-            for split in _splits(words, 2) if len(words) > 1 else []:
+            for split in _splits(words, n) if len(words) >= n else []:
                 lines = [" ".join(p).replace("- ", "-") for p in split]
                 w = max(text_w(d, s_, f) for s_ in lines)
                 if w <= max_w and (best is None or w < best[0]):
                     best = (w, lines)
             if best:
                 return f, best[1]
+        return None
+
+    for sz in range(size, max(minimum, size - 2) - 1, -1):  # a hair smaller is fine, more is not
+        f = font("sans", sz, weight)
+        if text_w(d, name, f) <= max_w:
+            return f, [name]
+    regular = range(size, minimum - 1, -1)
+    smaller = range(minimum - 1, max(12, minimum - 3) - 1, -1)
+    for sizes, n in ((regular, 2), (smaller, 2), (regular, 3), (range(minimum - 1, 7, -1), 3)):
+        for at_space in (True, False):
+            hit = broken(sizes, n, at_space)
+            if hit:
+                return hit
     return font("sans", minimum, weight), [name]
 
 
@@ -772,6 +783,10 @@ def calendar(day, birds: dict, sp: Spec = X_LANDSCAPE) -> Image.Image:
             if c and c <= day and c in birds:  # coming days carry no name
                 name_lines = max(name_lines, len(_name_lines(d, birds[c][1], cw - sp.px(4), name_size, name_min, 700)[1]))
     name_h = int(name_size * 1.18) * name_lines
+    if week_mode and not side and name_lines > 2:
+        # the week row floats in free space: a third name line extends the
+        # cells downwards instead of shrinking the birds
+        ch = min(ch + int(name_size * 1.18) * (name_lines - 2), H - M - top)
     for i, c in enumerate(cells):
         if c is None:
             continue
